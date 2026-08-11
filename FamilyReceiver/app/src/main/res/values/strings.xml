@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Family Receiver</string>
+    <string name="device_name">Device Name</string>
+    <string name="status">Status</string>
+    <string name="ready">Ready</string>
+    <string name="local_network">Local Network</string>
+    <string name="communication_port">Communication Port</string>
+    <string name="paired_controllers">Paired Controllers</string>
+    <string name="manage_pairing">Manage Pairing</string>
+    <string name="connection_test">Connection Test</string>
+    <string name="pairing_mode">Pairing Mode</string>
+    <string name="pairing_code">Pairing Code</string>
+    <string name="waiting_for_controller">Waiting for controller…</string>
+    <string name="service_running">Service Running</string>
+    <string name="service_stopped">Service Stopped</string>
+    <string name="start_service">Start Service</string>
+    <string name="stop_service">Stop Service</string>
+    <string name="battery_info">Battery Information</string>
+    <string name="network_info">Network Information</string>
+    <string name="storage_info">Storage Information</string>
+    <string name="device_info">Device Information</string>
+    <string name="ip_address">IP Address</string>
+    <string name="wifi_status">Wi-Fi Status</string>
+    <string name="connected">Connected</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="charging">Charging</string>
+    <string name="not_charging">Not Charging</string>
+    <string name="port_default">54873</string>
+    <string name="notification_channel_name">Receiver Service</string>
+    <string name="notification_channel_description">Shows when the receiver service is running</string>
+    <string name="notification_title">Family Receiver Active</string>
+    <string name="notification_text">Listening for connections on port %d</string>
+</resources>

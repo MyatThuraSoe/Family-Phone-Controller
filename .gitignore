@@ -1,0 +1,65 @@
+```
+# Android/Gradle
+*.apk
+*.aar
+*.iml
+*.keystore
+local.properties
+
+# Build directories
+build/
+.gradle/
+captures/
+.externalNativeBuild/
+
+# Android Studio
+.idea/
+*.iml
+*.hprof
+*.lock
+*.tmp
+*.log
+*.pid
+*.swn
+*.swo
+*~
+
+# Generated files
+gen/
+bin/
+gen-external-apklibs/
+proguard/
+apks/
+.release/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Log Files
+*.log
+
+# Android Packages
+*.apk
+*.ap_
+*.aab
+
+# Version Control
+.vagrant/
+.DS_Store
+Thumbs.db
+
+# Gradle
+.gradle/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.vscode/
+.settings/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+```
