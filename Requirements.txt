@@ -1,0 +1,1342 @@
+# MASTER PROMPT — Family Phone Controller System
+
+You are a senior Android architect and Kotlin engineer.
+
+Build a production-quality Android application system consisting of **TWO separate Android applications**:
+
+1. **Family Controller** — installed on my personal Android phone.
+2. **Family Receiver** — installed on trusted family members' Android phones.
+
+The purpose is to allow a family member, with explicit consent and authorization, to monitor basic device status and perform permitted device-control actions over the **same local Wi-Fi network**.
+
+This is a private family-assistance application. It must NOT use stealth, hidden access, credential theft, spyware behavior, or bypass Android security restrictions.
+
+---
+
+# 1. CORE CONCEPT
+
+The system works entirely over the local Wi-Fi network.
+
+```text
+                    HOME Wi-Fi
+                        │
+          ┌─────────────┴─────────────┐
+          │                           │
+          ▼                           ▼
+
+┌───────────────────────┐    ┌───────────────────────┐
+│   FAMILY CONTROLLER   │    │   FAMILY RECEIVER     │
+│                       │    │                       │
+│ My Android Phone      │    │ Family Member Phone   │
+│                       │    │                       │
+│ Device dashboard      │    │ Background service    │
+│ Status monitoring     │    │ Local server          │
+│ Remote commands       │    │ Android APIs          │
+│ Sleep mode            │    │ Device status         │
+└───────────────────────┘    └───────────────────────┘
+```
+
+Internet connectivity must NOT be required for normal operation.
+
+Do NOT use Firebase, a cloud backend, or a remote server for the initial version.
+
+Communication must remain inside the local network.
+
+---
+
+# 2. TECHNOLOGY
+
+Use:
+
+* Kotlin
+* Android Studio
+* Modern Android SDK
+* Jetpack Compose
+* Material 3
+* Kotlin Coroutines
+* StateFlow / SharedFlow
+* Android Service architecture where required
+* Android Network Service Discovery (NSD) or mDNS for local device discovery
+* HTTP REST for commands
+* WebSocket for live status updates
+* JSON for communication
+* Room only if local persistence is required
+* DataStore for settings/preferences
+
+Avoid unnecessary third-party dependencies.
+
+Do NOT use Java unless a specific Android API requires it.
+
+Do NOT use React Native.
+
+The application should be native Android.
+
+---
+
+# 3. TWO APPLICATIONS
+
+Create two completely separate Android applications/projects.
+
+## APP A — Family Controller
+
+Package example:
+
+`com.familycontroller.app`
+
+Purpose:
+
+* Discover family receiver devices
+* Pair authorized devices
+* Display live status
+* Send commands
+* Manage multiple family devices
+* Schedule local actions
+* Provide a clean dashboard
+
+---
+
+## APP B — Family Receiver
+
+Package example:
+
+`com.familyreceiver.app`
+
+Purpose:
+
+* Identify itself on the local network
+* Allow explicit pairing
+* Run the local communication service
+* Report device status
+* Receive authorized commands
+* Execute Android operations that the OS permits
+* Maintain secure communication with paired controller devices
+
+---
+
+# 4. LOCAL NETWORK PORT
+
+Use:
+
+`54873`
+
+for the receiver's local communication service.
+
+Do NOT use common development ports such as:
+
+* 3000
+* 5000
+* 8080
+* 8000
+* 3306
+
+The receiver should listen on:
+
+`54873`
+
+where Android/network restrictions allow.
+
+Do not expose this service to the public internet.
+
+Only allow communication from the local network.
+
+Make the port configurable internally so it can be changed later.
+
+---
+
+# 5. DEVICE DISCOVERY
+
+Do NOT require users to manually type IP addresses.
+
+Use Android NSD/mDNS/local service discovery.
+
+The receiver should advertise something similar to:
+
+Service type:
+
+`_familycontrol._tcp`
+
+Service name example:
+
+`Grandma's Phone`
+
+The controller should automatically discover receivers on the same Wi-Fi.
+
+Display:
+
+```text
+Available Devices
+
+🟢 Grandma's Phone
+🟢 Dad's Phone
+🟢 Mom's Phone
+```
+
+If discovery fails, provide a manual IP connection option as a fallback.
+
+---
+
+# 6. DEVICE PAIRING
+
+Never allow an unknown device to immediately control a receiver.
+
+Implement explicit pairing.
+
+Example:
+
+Receiver displays:
+
+```text
+Pair New Controller
+
+Pairing Code
+
+482913
+
+Waiting for controller...
+```
+
+Controller displays:
+
+```text
+Available Device
+
+Grandma's Phone
+
+Enter pairing code:
+[ 482913 ]
+
+[ Pair Device ]
+```
+
+After successful pairing:
+
+* Generate/store a cryptographically secure shared credential.
+* Assign a unique device ID.
+* Store trusted controller information.
+* Require authentication for future commands.
+
+Do NOT use a hard-coded authentication token.
+
+Do NOT transmit passwords or secrets in plaintext.
+
+---
+
+# 7. SECURITY
+
+Security is mandatory.
+
+Implement:
+
+* Device authentication
+* Pairing authorization
+* Request authentication
+* Secure random tokens/keys
+* Replay protection where practical
+* Request timestamps/nonces
+* Command validation
+* Rate limiting
+* Local-network restriction
+* Pairing expiration
+* Ability to revoke a controller
+* Ability to remove paired devices
+
+The receiver must reject:
+
+* Unknown devices
+* Invalid authentication
+* Expired requests
+* Malformed JSON
+* Unsupported commands
+
+Never trust the local Wi-Fi network automatically.
+
+Anyone connected to the same Wi-Fi must NOT automatically gain control.
+
+---
+
+# 8. LIVE STATUS SYSTEM
+
+The receiver should continuously provide status information to the controller.
+
+Use WebSocket for live updates.
+
+The controller should update without requiring manual refresh.
+
+Status should include, where Android makes the information available:
+
+## Battery
+
+* Battery percentage
+* Charging state
+* Charging source where available
+* Battery temperature where available
+* Battery health information where available
+
+Example:
+
+```text
+Battery
+82%
+Charging
+USB
+```
+
+---
+
+## Network
+
+* Wi-Fi connected/disconnected
+* Network name where Android permissions allow
+* Local IP
+* Connection state
+* Signal information where available
+* Connection latency
+* Last heartbeat
+
+Example:
+
+```text
+Wi-Fi
+🟢 Connected
+
+Signal
+Excellent
+
+IP
+192.168.1.25
+
+Latency
+8 ms
+```
+
+---
+
+## Screen
+
+Display available information such as:
+
+* Screen on/off
+* Device interactive state
+* Lock state where permitted
+
+Example:
+
+```text
+Screen
+OFF
+```
+
+---
+
+## Audio
+
+Display:
+
+* Media volume
+* Ring volume where available
+* Notification volume where available
+* Alarm volume where available
+* Mute state
+* Audio output information where available
+
+Example:
+
+```text
+Media       30%
+Ring        50%
+Alarm       100%
+
+Muted       No
+Bluetooth   Connected
+```
+
+---
+
+## Storage
+
+Display:
+
+```text
+Storage
+
+Used: 92 GB
+Free: 36 GB
+Total: 128 GB
+
+72% Used
+```
+
+---
+
+## Device information
+
+Display appropriate non-sensitive information such as:
+
+* Device manufacturer
+* Device model
+* Android version
+* App version
+* Available storage
+* Memory information where available
+
+Do not collect unnecessary personal information.
+
+---
+
+# 9. HEARTBEAT
+
+Implement a heartbeat system.
+
+Receiver periodically sends:
+
+```json
+{
+  "deviceId": "grandma-phone",
+  "timestamp": 1786411234,
+  "battery": 82,
+  "charging": true,
+  "wifiConnected": true,
+  "screenOn": false,
+  "mediaVolume": 20
+}
+```
+
+Controller should track:
+
+```text
+Last heartbeat:
+2 seconds ago
+```
+
+Connection states:
+
+```text
+🟢 Online
+🟡 Connecting
+🔴 Offline
+```
+
+If no heartbeat is received for a configurable timeout, mark the device offline.
+
+Do not falsely report a device as online.
+
+---
+
+# 10. CONTROLLER DASHBOARD
+
+Create a polished Material 3 dashboard.
+
+Home screen:
+
+```text
+Family Devices
+
+┌─────────────────────────────┐
+│ 👵 Grandma's Phone          │
+│ 🟢 Online                   │
+│                             │
+│ 🔋 82%     📶 Excellent     │
+│ 🔊 20%     📱 Screen Off    │
+│                             │
+│ [ Control ]                 │
+└─────────────────────────────┘
+
+┌─────────────────────────────┐
+│ 👨 Dad's Phone              │
+│ 🟢 Online                   │
+│                             │
+│ 🔋 74%     📶 Good          │
+│ 🔊 35%     📱 Screen On     │
+│                             │
+│ [ Control ]                 │
+└─────────────────────────────┘
+```
+
+Use cards, status indicators, icons, animations, and clear typography.
+
+The UI should look like a modern premium Android application.
+
+---
+
+# 11. DEVICE CONTROL SCREEN
+
+When selecting a family phone:
+
+Display:
+
+```text
+Grandma's Phone
+
+🟢 Online
+
+Battery       82%
+Wi-Fi         Excellent
+Screen        ON
+Volume        35%
+```
+
+Controls:
+
+### Volume
+
+Provide:
+
+* Volume slider
+* Increase
+* Decrease
+* Mute
+* Restore volume
+
+Example:
+
+```text
+Media Volume
+
+──────●────────
+     35%
+
+[ - ]       [ + ]
+
+[ MUTE ]
+```
+
+Only modify volume streams that Android allows the application to control.
+
+---
+
+# 12. SCREEN CONTROL
+
+Implement a button:
+
+```text
+🔒 Lock Screen
+```
+
+Use the appropriate Android-approved device-management mechanism.
+
+IMPORTANT:
+
+Do NOT attempt to bypass Android security.
+
+If the operation requires Device Administrator, Device Owner, Accessibility, or another special permission:
+
+1. Explain why the permission is required.
+2. Show a setup screen.
+3. Ask the user to explicitly grant it.
+4. Detect whether the permission is available.
+5. Disable the feature if it is not authorized.
+6. Never silently enable or bypass the permission.
+
+Do not attempt to unlock the device remotely.
+
+---
+
+# 13. SLEEP MODE
+
+Implement a major feature called:
+
+## 🌙 Sleep Mode
+
+Example:
+
+```text
+Sleep Mode
+
+Target:
+Grandma's Phone
+
+Current volume:
+45%
+
+Actions:
+
+☑ Set volume to 10%
+☑ Pause media
+☑ Reduce brightness if permitted
+☑ Enable appropriate quiet mode if permitted
+☑ Lock screen
+
+[ ACTIVATE SLEEP MODE ]
+```
+
+The actions should execute in a controlled sequence.
+
+Example:
+
+```text
+1. Set media volume → 10%
+2. Pause supported media
+3. Reduce brightness if permitted
+4. Apply permitted quiet mode
+5. Lock screen
+```
+
+Do not claim an action succeeded if Android rejected it.
+
+Show:
+
+```text
+✓ Volume changed
+✓ Media paused
+✓ Screen locked
+```
+
+or:
+
+```text
+⚠ Screen lock unavailable
+Permission required
+```
+
+---
+
+# 14. SCHEDULED SLEEP MODE
+
+Allow schedules.
+
+Example:
+
+```text
+Sleep Schedule
+
+Every day
+
+10:30 PM
+
+Actions:
+Volume → 10%
+Media → Pause
+Screen → Lock
+
+[ Save Schedule ]
+```
+
+Support:
+
+* Daily
+* Selected days
+* One-time schedule
+* Enable/disable schedule
+
+Schedules should execute locally on the receiver when possible.
+
+Do not depend on the controller being connected at the exact scheduled time.
+
+---
+
+# 15. FIND PHONE
+
+Add an optional:
+
+## 🔎 Find Phone
+
+Controller:
+
+```text
+[ FIND PHONE ]
+```
+
+Receiver can:
+
+* Play an authorized sound
+* Vibrate
+* Display a message
+
+Do not bypass Android restrictions.
+
+---
+
+# 16. REMOTE MESSAGE
+
+Controller can send a message to the receiver.
+
+Example:
+
+```text
+Send Message
+
+┌─────────────────────────┐
+│ Please call me.         │
+└─────────────────────────┘
+
+[ SEND ]
+```
+
+Receiver displays an Android notification.
+
+Do not silently display arbitrary full-screen content.
+
+---
+
+# 17. BATTERY ALERTS
+
+Allow the controller to configure alerts:
+
+```text
+Battery Alerts
+
+Grandma's Phone
+
+☑ Alert when battery < 20%
+☑ Alert when charging stops
+☑ Alert when battery reaches 100%
+```
+
+The receiver should monitor battery state locally.
+
+---
+
+# 18. CONNECTION ALERTS
+
+Allow:
+
+```text
+Connection Alerts
+
+☑ Notify when device goes offline
+☑ Notify when device comes online
+```
+
+Example:
+
+```text
+🔴 Grandma's Phone went offline.
+
+Last seen:
+11:42 PM
+```
+
+---
+
+# 19. MULTIPLE DEVICES
+
+The controller must support multiple receiver phones.
+
+Data model:
+
+```text
+FamilyDevice
+
+- deviceId
+- displayName
+- deviceModel
+- pairedAt
+- lastSeen
+- ipAddress
+- online
+- battery
+- charging
+- wifiConnected
+- screenOn
+- volume
+```
+
+Do not hard-code a single family phone.
+
+---
+
+# 20. COMMAND PROTOCOL
+
+Define a clean command structure.
+
+Example:
+
+```json
+{
+  "requestId": "uuid",
+  "command": "SET_MEDIA_VOLUME",
+  "timestamp": 1786411234,
+  "payload": {
+    "level": 20
+  }
+}
+```
+
+Possible commands:
+
+```text
+GET_STATUS
+SET_MEDIA_VOLUME
+MUTE_MEDIA
+UNMUTE_MEDIA
+PAUSE_MEDIA
+LOCK_SCREEN
+SET_BRIGHTNESS
+SLEEP_MODE
+FIND_PHONE
+SEND_MESSAGE
+```
+
+Only implement commands that Android actually permits.
+
+---
+
+# 21. COMMAND RESPONSE
+
+Every command should return a structured response.
+
+Success:
+
+```json
+{
+  "requestId": "uuid",
+  "success": true,
+  "command": "SET_MEDIA_VOLUME",
+  "message": "Volume changed"
+}
+```
+
+Failure:
+
+```json
+{
+  "requestId": "uuid",
+  "success": false,
+  "command": "LOCK_SCREEN",
+  "errorCode": "PERMISSION_REQUIRED",
+  "message": "Device management permission is required"
+}
+```
+
+Never silently fail.
+
+---
+
+# 22. ERROR HANDLING
+
+Handle:
+
+* Wi-Fi disconnected
+* Receiver unavailable
+* Controller unavailable
+* IP changed
+* Port unavailable
+* Authentication failure
+* Pairing failure
+* WebSocket disconnect
+* Command timeout
+* Android permission denied
+* Unsupported Android API
+* Receiver service stopped
+* Battery optimization restrictions
+
+Show useful human-readable messages.
+
+Example:
+
+```text
+Unable to connect.
+
+Grandma's Phone is not reachable on the local network.
+```
+
+Do not show raw stack traces to normal users.
+
+---
+
+# 23. RECEIVER APP UI
+
+The receiver should NOT be a completely hidden application.
+
+Provide a clear setup screen:
+
+```text
+Family Receiver
+
+Device Name
+[ Grandma's Phone ]
+
+Status
+🟢 Ready
+
+Local Network
+Home Wi-Fi
+
+Communication Port
+54873
+
+Paired Controllers
+1
+
+[ Manage Pairing ]
+
+[ Connection Test ]
+```
+
+The user must understand that the app is installed and what it does.
+
+---
+
+# 24. BACKGROUND OPERATION
+
+The receiver should remain available when the phone is not actively using the app, subject to Android background-execution rules.
+
+Use the appropriate Android architecture:
+
+* Foreground service when genuinely necessary
+* Notifications when required
+* Battery optimization handling
+* Boot handling only where appropriate and permitted
+* Network reconnect logic
+
+Do NOT implement stealth/background persistence intended to evade Android or the user.
+
+---
+
+# 25. PRIVACY
+
+The system should collect the minimum information necessary.
+
+Do NOT collect:
+
+* Messages
+* Photos
+* Contacts
+* Passwords
+* Browsing history
+* Microphone recordings
+* Camera images
+* Private files
+
+unless a future feature explicitly requires something and the user explicitly authorizes it.
+
+The controller should only see device-health information and controls that the receiver has authorized.
+
+---
+
+# 26. OFFLINE-FIRST DESIGN
+
+The local network is the primary communication method.
+
+The system must continue working without internet access.
+
+Example:
+
+```text
+Internet
+❌
+
+Wi-Fi
+✅
+
+Controller
+       ↕
+Receiver
+
+       WORKS
+```
+
+Do not make API calls to external servers.
+
+---
+
+# 27. ARCHITECTURE
+
+Use clean separation of concerns.
+
+Suggested structure:
+
+```text
+FamilyController/
+├── app/
+│
+├── data/
+│   ├── model/
+│   ├── repository/
+│   └── network/
+│
+├── domain/
+│   ├── model/
+│   └── usecase/
+│
+├── discovery/
+│
+├── pairing/
+│
+├── websocket/
+│
+├── ui/
+│   ├── dashboard/
+│   ├── device/
+│   ├── pairing/
+│   └── settings/
+│
+└── security/
+```
+
+Receiver:
+
+```text
+FamilyReceiver/
+├── app/
+│
+├── server/
+│   ├── HttpServer/
+│   ├── WebSocket/
+│   └── CommandRouter/
+│
+├── discovery/
+├── pairing/
+├── security/
+├── device/
+│   ├── BatteryManager/
+│   ├── NetworkManager/
+│   ├── AudioManager/
+│   ├── ScreenManager/
+│   └── StorageManager/
+│
+├── scheduler/
+│
+└── ui/
+    ├── Setup/
+    ├── Status/
+    └── Pairing/
+```
+
+Use interfaces so Android-specific implementations can be tested independently.
+
+---
+
+# 28. STATE MANAGEMENT
+
+Use Kotlin:
+
+* StateFlow
+* MutableStateFlow
+* SharedFlow
+* Coroutines
+
+The UI must react to live state.
+
+Do NOT require manual refresh.
+
+Example:
+
+```text
+Battery changes
+      ↓
+Receiver state changes
+      ↓
+WebSocket status update
+      ↓
+Controller StateFlow
+      ↓
+Compose UI automatically updates
+```
+
+---
+
+# 29. LOGGING
+
+Implement structured local logging.
+
+Example:
+
+```text
+[10:32:11] Receiver started
+[10:32:12] Service discovered
+[10:32:15] Controller paired
+[10:33:02] SET_MEDIA_VOLUME received
+[10:33:02] Volume changed to 20
+```
+
+Never log:
+
+* Authentication secrets
+* Tokens
+* Passwords
+* Sensitive personal information
+
+Provide a debug mode for development.
+
+---
+
+# 30. TESTING
+
+Create tests for:
+
+### Discovery
+
+* Receiver discovered
+* Receiver unavailable
+* IP changes
+
+### Pairing
+
+* Valid pairing
+* Invalid code
+* Expired code
+* Revoked controller
+
+### Authentication
+
+* Valid request
+* Invalid request
+* Replay request
+* Unknown device
+
+### Commands
+
+* Volume
+* Mute
+* Lock screen
+* Sleep mode
+
+### Status
+
+* Battery changes
+* Charging changes
+* Wi-Fi changes
+* Screen changes
+* Connection timeout
+
+### Network
+
+* Wi-Fi disconnect
+* Wi-Fi reconnect
+* WebSocket reconnect
+* Controller restart
+* Receiver restart
+
+---
+
+# 31. IMPORTANT ANDROID RESTRICTION RULE
+
+Never assume that an Android API is available simply because it would be useful.
+
+Before implementing a feature:
+
+1. Check current Android API restrictions.
+2. Determine required permission.
+3. Determine whether special access is required.
+4. Determine whether the feature works in background.
+5. Determine whether manufacturer-specific restrictions exist.
+6. Implement graceful fallback.
+
+If Android does not permit an operation for a normal application, clearly state:
+
+```text
+Not available without additional Android authorization.
+```
+
+Do NOT attempt workarounds that bypass Android security.
+
+---
+
+# 32. DEVELOPMENT ORDER
+
+Build the project incrementally.
+
+## Phase 1
+
+Create both Android projects.
+
+Implement:
+
+* Basic UI
+* Device identity
+* Local IP detection
+* Port `54873`
+* Receiver HTTP server
+* Controller HTTP client
+
+Test:
+
+```text
+Controller → Receiver
+```
+
+---
+
+## Phase 2
+
+Implement NSD/mDNS discovery.
+
+Test:
+
+```text
+Receiver advertises
+        ↓
+Controller discovers
+        ↓
+Device appears automatically
+```
+
+---
+
+## Phase 3
+
+Implement pairing and authentication.
+
+---
+
+## Phase 4
+
+Implement WebSocket status streaming.
+
+---
+
+## Phase 5
+
+Implement:
+
+* Battery status
+* Charging status
+* Wi-Fi status
+* IP
+* Device information
+* Storage
+* Screen state
+* Audio status
+
+---
+
+## Phase 6
+
+Implement remote controls:
+
+* Volume
+* Mute
+* Media controls where permitted
+* Screen lock where authorized
+
+---
+
+## Phase 7
+
+Implement:
+
+* Sleep Mode
+* Scheduling
+* Battery alerts
+* Connection alerts
+* Find Phone
+* Remote messages
+
+---
+
+## Phase 8
+
+Polish UI/UX.
+
+---
+
+# 33. DESIGN DIRECTION
+
+The application should feel like a premium modern family utility.
+
+Use:
+
+* Material 3
+* Rounded cards
+* Clear status indicators
+* Large touch targets
+* Simple navigation
+* Dark/light theme
+* Accessible typography
+* High contrast
+* Minimal clutter
+
+The elderly person's receiver app should be especially simple.
+
+The controller can contain more advanced information.
+
+Use clear status colors semantically:
+
+* Green = Online / healthy
+* Orange = Warning
+* Red = Offline / problem
+* Blue = Information
+
+Do not use excessive animations.
+
+---
+
+# 34. DO NOT OVERENGINEER
+
+The first working prototype should NOT include:
+
+* Cloud backend
+* Firebase
+* User accounts
+* Internet remote control
+* Complex databases
+* AI
+* Social features
+* Analytics
+* Ads
+
+First make this work perfectly:
+
+```text
+Controller
+    ↓
+Discover Receiver
+    ↓
+Pair
+    ↓
+Connect
+    ↓
+Receive live status
+    ↓
+Change volume
+    ↓
+Lock screen if authorized
+    ↓
+Sleep Mode
+```
+
+---
+
+# 35. FINAL SUCCESS CRITERIA
+
+The project is considered successful when I can do the following:
+
+1. Install Family Receiver on a second Android phone.
+2. Connect both phones to the same Wi-Fi.
+3. Open Family Controller on my phone.
+4. Automatically discover the second phone.
+5. Pair the devices securely.
+6. See the receiver's:
+
+   * Battery
+   * Charging state
+   * Wi-Fi state
+   * IP
+   * Online/offline state
+   * Screen state
+   * Volume
+   * Storage
+   * Device information
+7. See status updates without manually refreshing.
+8. Change permitted audio volume remotely.
+9. Mute/unmute where permitted.
+10. Execute screen lock after required authorization.
+11. Trigger Sleep Mode.
+12. Schedule Sleep Mode.
+13. Detect when the receiver goes offline.
+14. Reconnect automatically when Wi-Fi returns.
+15. Support multiple family receiver devices.
+16. Keep all communication inside the local Wi-Fi network.
+17. Never bypass Android security restrictions.
+18. Never hide the receiver's purpose from the device owner.
+
+---
+
+# MOST IMPORTANT DEVELOPMENT RULE
+
+Do not generate the entire application in one giant file.
+
+Build it incrementally.
+
+After each phase:
+
+1. Explain what was implemented.
+2. Show the project structure.
+3. Show the important files.
+4. Explain how to run it.
+5. Explain how to test it on two physical Android phones.
+6. Identify any Android permissions required.
+7. Only then continue to the next phase.
+
+Prioritize a working, testable architecture over rapidly generating large amounts of code.
