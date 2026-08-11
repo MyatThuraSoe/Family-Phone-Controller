@@ -5,7 +5,7 @@ import io.ktor.http.*
 import io.ktor.serialization.gson.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
-import io.ktor.server.netty.*
+import io.ktor.server.cio.CIO
 import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -36,7 +36,7 @@ class ReceiverServer(
      */
     fun start(port: Int = DEFAULT_PORT) {
         try {
-            server = embeddedServer(Netty, port = port) {
+            server = embeddedServer(CIO, port = port) {
                 install(ContentNegotiation) {
                     gson()
                 }

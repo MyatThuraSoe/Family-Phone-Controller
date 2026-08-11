@@ -1,61 +1,62 @@
 package com.familyreceiver.app.scheduler
 
 import android.content.Context
+import android.media.AudioManager
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.familyreceiver.app.device.DeviceCommandHandler
-import com.familyreceiver.app.server.CommandRequest
-import java.util.UUID
 
 /**
  * Worker that executes sleep mode operations at scheduled times
  */
 class SleepModeWorker(
-    private val context: Context,
+    appContext: Context,
     params: WorkerParameters
-) : CoroutineWorker(context, params) {
+) : CoroutineWorker(appContext, params) {
 
     companion object {
         private const val TAG = "SleepModeWorker"
     }
 
-    private lateinit var commandHandler: DeviceCommandHandler
-
     override suspend fun doWork(): Result {
-        try {
+        return try {
             Log.i(TAG, "Executing scheduled sleep mode")
 
-            // Initialize command handler if needed
-            // Note: In a real implementation, we'd inject this properly
-            // For now, we'll execute the sleep mode logic directly
+            val targetVolumePercent = inputData.getInt("target_volume_percent", 10)
+            val lockScreen = inputData.getBoolean("lock_screen", true)
             
-            val volumeLevel = inputData.getInt("volumeLevel", 10)
-            val lockScreen = inputData.getBoolean("lockScreen", true)
-
-            // Execute sleep mode sequence
-            executeSleepMode(volumeLevel, lockScreen)
-
-            Log.i(TAG, "Sleep mode completed successfully")
-            return Result.success()
+            val audioManager = applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            val targetVolume = (maxVolume * targetVolumePercent / 100).coerceIn(0, maxVolume)
+            
+            // Step 1: Set media volume to target level
+            audioManager.setStreamVolume(
+                AudioManager.STREAM_MUSIC,
+                targetVolume,
+                0
+            )
+            Log.d(TAG, "Volume set to $targetVolume ($targetVolumePercent%)")
+            
+            // Step 2: Lock screen if authorized
+            if (lockScreen) {
+                Log.d(TAG, "Attempting to lock screen")
+                val deviceCommandHandler = DeviceCommandHandler(applicationContext)
+                try {
+                    deviceCommandHandler.executeLockScreen()
+                    Log.i(TAG, "Screen locked successfully")
+                } catch (e: SecurityException) {
+                    Log.w(TAG, "Screen lock not authorized - Device Admin permission required")
+                } catch (e: Exception) {
+                    Log.w(TAG, "Screen lock failed: ${e.message}")
+                }
+            }
+            
+            Log.i(TAG, "Sleep mode executed successfully: volume=$targetVolumePercent%, lock=$lockScreen")
+            Result.success()
         } catch (e: Exception) {
-            Log.e(TAG, "Sleep mode failed", e)
-            return Result.retry()
+            Log.e(TAG, "Error executing sleep mode", e)
+            Result.retry()
         }
-    }
-
-    private suspend fun executeSleepMode(volumeLevel: Int, lockScreen: Boolean) {
-        // This would normally use the command handler
-        // For the worker, we implement the logic directly
-        
-        Log.d(TAG, "Setting volume to $volumeLevel%")
-        // Volume setting logic would go here
-        
-        if (lockScreen) {
-            Log.d(TAG, "Attempting to lock screen")
-            // Lock screen logic would go here
-        }
-        
-        Log.i(TAG, "Sleep mode sequence executed")
     }
 }

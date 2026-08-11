@@ -75,13 +75,19 @@ dependencies {
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     
-    // Network - Ktor for embedded server
+    // Network - Ktor for embedded server (CIO engine for Android compatibility)
     implementation("io.ktor:ktor-server-core:2.3.7")
-    implementation("io.ktor:ktor-server-netty:2.3.7")
+    implementation("io.ktor:ktor-server-cio:2.3.7")
     implementation("io.ktor:ktor-server-websockets:2.3.7")
     implementation("io.ktor:ktor-server-content-negotiation:2.3.7")
     implementation("io.ktor:ktor-serialization-gson:2.3.7")
     implementation("io.ktor:ktor-network:2.3.7")
+    
+    // Security - EncryptedSharedPreferences
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    
+    // OkHttp for WebSocket client (if needed)
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     
     // DataStore
     implementation("androidx.datastore:datastore-preferences:1.0.0")
